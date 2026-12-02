@@ -120,20 +120,22 @@ func parseStatus(r *Repo, status string) {
 }
 
 func newestChange(ctx context.Context, dir string) time.Time {
-	out, err := git(ctx, dir, "status", "--porcelain", "-uall")
+	out, err := git(ctx, dir, "status", "--porcelain", "-z", "-uall")
 	if err != nil {
 		return time.Time{}
 	}
 	var newest time.Time
-	for _, l := range strings.Split(out, "\n") {
-		if len(l) < 4 {
+	for out != "" {
+		var record string
+		record, out, _ = strings.Cut(out, "\x00")
+		if len(record) < 4 {
 			continue
 		}
-		name := l[3:]
-		if _, after, ok := strings.Cut(name, " -> "); ok {
-			name = after
+		if strings.ContainsAny(record[:2], "RC") {
+			// Porcelain -z puts the destination first and the source in the next field.
+			_, out, _ = strings.Cut(out, "\x00")
 		}
-		if st, err := os.Stat(filepath.Join(dir, strings.Trim(name, `"`))); err == nil && st.ModTime().After(newest) {
+		if st, err := os.Stat(filepath.Join(dir, record[3:])); err == nil && st.ModTime().After(newest) {
 			newest = st.ModTime()
 		}
 	}
