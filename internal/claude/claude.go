@@ -376,7 +376,10 @@ type Day struct {
 }
 
 func Activity(sessions []Session, days int, now time.Time) []Day {
-	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location()).AddDate(0, 0, -(days - 1))
+	loc := now.Location()
+	// Represent local calendar dates at UTC midnight so adjacent dates are 24 hours apart.
+	year, month, day := now.Date()
+	start := time.Date(year, month, day, 0, 0, 0, 0, time.UTC).AddDate(0, 0, -(days - 1))
 	out := make([]Day, days)
 	for i := range out {
 		out[i] = Day{Date: start.AddDate(0, 0, i).Format("2006-01-02"), Projects: map[string]int{}}
@@ -384,8 +387,9 @@ func Activity(sessions []Session, days int, now time.Time) []Day {
 	for _, s := range sessions {
 		touched := map[int]bool{}
 		for _, t := range s.PromptTimes {
-			t = t.In(now.Location())
-			i := int(time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, now.Location()).Sub(start).Hours() / 24)
+			year, month, day := t.In(loc).Date()
+			date := time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+			i := int(date.Sub(start) / (24 * time.Hour))
 			if i < 0 || i >= days {
 				continue
 			}

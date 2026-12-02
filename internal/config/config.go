@@ -114,6 +114,9 @@ func (c *Config) applyDefaults() {
 }
 
 func (c *Config) Validate() error {
+	if c.Workbench.Enabled && c.Workbench.Refresh <= 0 {
+		return fmt.Errorf("workbench: refresh must be positive")
+	}
 	seen := map[string]bool{}
 	for _, m := range c.Monitors {
 		switch {
@@ -125,8 +128,14 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("monitor %q: unknown type %q", m.Name, m.Type)
 		case m.Target == "":
 			return fmt.Errorf("monitor %q: target is required", m.Name)
+		case m.Interval <= 0:
+			return fmt.Errorf("monitor %q: interval must be positive", m.Name)
+		case m.Timeout <= 0:
+			return fmt.Errorf("monitor %q: timeout must be positive", m.Name)
 		case m.Timeout >= m.Interval:
 			return fmt.Errorf("monitor %q: timeout must be shorter than interval", m.Name)
+		case m.FailAfter <= 0:
+			return fmt.Errorf("monitor %q: fail_after must be positive", m.Name)
 		}
 		seen[m.Name] = true
 	}

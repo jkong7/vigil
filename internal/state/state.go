@@ -102,7 +102,11 @@ func (t *Tracker) results(s *monitorState) []check.Result {
 
 func (t *Tracker) snapshot(s *monitorState) Snapshot {
 	rs := t.results(s)
-	snap := Snapshot{Monitor: s.cfg, Status: s.status, Last: s.last, Checks: len(rs), Recent: make([]bool, len(rs))}
+	snap := Snapshot{Monitor: s.cfg, Status: s.status, Checks: len(rs), Recent: make([]bool, len(rs))}
+	if s.last != nil {
+		last := *s.last
+		snap.Last = &last
+	}
 	var up int
 	var total time.Duration
 	for i, r := range rs {
